@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Gravity Switch Game</title>
+
+<style>
+body{
+    margin:0;
+    background:#0f0f0f;
+    font-family:Arial;
+    text-align:center;
+    color:white;
+}
+
+h1{
+    margin:10px;
+}
+
+canvas{
+    background:#1e1e1e;
+    display:block;
+    margin:20px auto;
+    border:3px solid white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🕳️ Gravity Switch</h1>
+<p>Press SPACE to Switch Gravity</p>
+<canvas id="game" width="500" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let ball = {
+    x:100,
+    y:200,
+    radius:10,
+    gravity:0.4,
+    velocity:0
+};
+
+let obstacles = [];
+let score = 0;
+let gameSpeed = 3;
+let gameOver = false;
+
+// Switch gravity
+document.addEventListener("keydown", function(e){
+    if(e.code === "Space"){
+        ball.gravity = -ball.gravity;
+    }
+});
+
+// Create obstacles
+function createObstacle(){
+    let gap = 120;
+    let topHeight = Math.random() * 200 + 50;
+
+    obstacles.push({
+        x:500,
+        top:topHeight,
+        bottom:topHeight + gap,
+        width:40
+    });
+}
+
+setInterval(createObstacle, 1500);
+
+function drawBall(){
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI*2);
+    ctx.fillStyle="cyan";
+    ctx.fill();
+}
+
+function drawObstacles(){
+    ctx.fillStyle="red";
+    obstacles.forEach(o=>{
+        ctx.fillRect(o.x, 0, o.width, o.top);
+        ctx.fillRect(o.x, o.bottom, o.width, canvas.height-o.bottom);
+    });
+}
+
+function update(){
+    if(gameOver) return;
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // Ball physics
+    ball.velocity += ball.gravity;
+    ball.y += ball.velocity;
+
+    // Wall collision
+    if(ball.y < 0 || ball.y > canvas.height){
+        endGame();
+    }
+
+    // Obstacles
+    obstacles.forEach(o=>{
+        o.x -= gameSpeed;
+
+        // Collision detection
+        if(ball.x + ball.radius > o.x &&
+           ball.x - ball.radius < o.x + o.width &&
+           (ball.y - ball.radius < o.top || ball.y + ball.radius > o.bottom)){
+            endGame();
+        }
+    });
+
+    // Remove passed obstacles
+    obstacles = obstacles.filter(o => o.x + o.width > 0);
+
+    drawBall();
+    drawObstacles();
+
+    // Score
+    score++;
+    ctx.fillStyle="white";
+    ctx.font="18px Arial";
+    ctx.fillText("Score: " + score, 10, 20);
+
+    // Increase difficulty
+    if(score % 500 === 0){
+        gameSpeed += 0.5;
+    }
+
+    requestAnimationFrame(update);
+}
+
+function endGame(){
+    gameOver = true;
+    alert("Game Over! Final Score: " + score);
+    location.reload();
+}
+
+update();
+</script>
+
+</body>
+</html>
